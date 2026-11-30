@@ -1,5 +1,7 @@
 let token = "";
 let role = "";
+let selectedFlight = null;
+let selectedHotel = null;
 
 const $ = (id) => document.getElementById(id);
 
@@ -141,7 +143,8 @@ $("searchForm").onsubmit = async (event) => {
             ? flights
                 .map(
                   (flight) => `
-                    <div class="result">
+                    <div class="result selectable-result"
+     onclick="toggleFlight('${flight.id}', '${flight.from}', '${flight.to}', ${flight.price}, this)">
                       <div>
                         <strong>${flight.id}</strong>
                         <small>
@@ -171,7 +174,8 @@ $("searchForm").onsubmit = async (event) => {
             ? hotels
                 .map(
                   (hotel) => `
-                    <div class="result">
+                    <div class="result selectable-result"
+     onclick="toggleHotel('${hotel.id}', '${hotel.name}', '${hotel.city}', ${hotel.price}, this)">
                       <div>
                         <strong>${hotel.name}</strong>
                         <small>
@@ -199,12 +203,121 @@ $("searchForm").onsubmit = async (event) => {
   }
 };
 
+/* TRIP SELECTION */
+
+function toggleFlight(id, from, to, price, element) {
+
+  // If the same flight is clicked again, unselect it
+  if (selectedFlight && selectedFlight.id === id) {
+
+    selectedFlight = null;
+
+    element.classList.remove("flight-selected");
+
+    $("flightId").value = "";
+
+    updateSelectedTotal();
+
+    return;
+  }
+
+  // Remove any previous flight selection
+  document
+    .querySelectorAll(".flight-selected")
+    .forEach((card) => {
+      card.classList.remove("flight-selected");
+    });
+
+  // Select the clicked flight
+  selectedFlight = {
+    id: id,
+    from: from,
+    to: to,
+    price: Number(price)
+  };
+
+  element.classList.add("flight-selected");
+
+  $("flightId").value = id;
+
+  updateSelectedTotal();
+}
+function toggleHotel(id, name, city, price, element) {
+
+  // Clicking the selected hotel again unselects it
+  if (selectedHotel && selectedHotel.id === id) {
+
+    selectedHotel = null;
+
+    element.classList.remove("hotel-selected");
+
+    $("hotelId").value = "";
+
+    updateSelectedTotal();
+
+    return;
+  }
+
+  // Remove previous hotel selection
+  document
+    .querySelectorAll(".hotel-selected")
+    .forEach((card) => {
+      card.classList.remove("hotel-selected");
+    });
+
+  // Select this hotel
+  selectedHotel = {
+    id: id,
+    name: name,
+    city: city,
+    price: Number(price)
+  };
+
+  element.classList.add("hotel-selected");
+
+  $("hotelId").value = id;
+
+  updateSelectedTotal();
+}
+
+
+function updateSelectedTotal() {
+
+  const flightPrice =
+    selectedFlight ? selectedFlight.price : 0;
+
+  const hotelPrice =
+    selectedHotel ? selectedHotel.price : 0;
+
+  $("amount").value =
+    flightPrice + hotelPrice;
+}
+
+
+window.toggleFlight = toggleFlight;
+window.toggleHotel = toggleHotel;
 
 /* BOOKINGS */
 
 $("bookingForm").onsubmit = async (event) => {
 
   event.preventDefault();
+
+  if (!selectedFlight) {
+    $("bookingMsg").textContent =
+      "Please select a flight before confirming your booking.";
+    return;
+  }
+
+  if (!selectedHotel) {
+    $("bookingMsg").textContent =
+      "Please select a stay before confirming your booking.";
+    return;
+  }
+  const bookingReference =
+  "booking-" + Date.now();
+
+$("idem").value = bookingReference;
 
   $("bookingMsg").textContent =
     "Confirming your booking...";

@@ -884,3 +884,32 @@ footer strong {
   }
 
 }
+/* Interactive trip selection */
+
+.selectable-result {
+  cursor: pointer;
+}
+
+.selectable-result:hover {
+  border-color: var(--orange);
+  transform: translateY(-2px);
+}
+
+.flight-selected,
+.hotel-selected {
+  border: 2px solid var(--orange);
+  background: #fff8f3;
+  position: relative;
+}
+
+.flight-selected::after,
+.hotel-selected::after {
+  content: "✓ Selected";
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  color: var(--orange-dark);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
