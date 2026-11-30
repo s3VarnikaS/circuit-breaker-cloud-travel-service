@@ -190,10 +190,20 @@ h2 {
 .login-page {
   min-height: calc(100vh - 140px);
   display: grid;
-  grid-template-columns: 1.35fr 0.65fr;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr);
   align-items: center;
-  gap: 9vw;
+  gap: clamp(40px, 7vw, 110px);
   padding: 70px 0;
+}
+
+.login-intro {
+  min-width: 0;
+}
+
+.signin-panel {
+  width: 100%;
+  max-width: 390px;
+  justify-self: end;
 }
 
 .login-intro h1 {
@@ -912,4 +922,15 @@ footer strong {
   font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
+}
+@media (max-width: 900px) {
+  .login-page {
+    grid-template-columns: 1fr;
+    gap: 45px;
+  }
+
+  .signin-panel {
+    justify-self: stretch;
+    max-width: 520px;
+  }
 }
