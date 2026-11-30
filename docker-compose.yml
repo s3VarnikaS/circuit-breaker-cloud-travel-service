@@ -1,0 +1,37 @@
+services:
+ db:
+  image: postgres:16-alpine
+  environment: {POSTGRES_USER: ct, POSTGRES_PASSWORD: ctpass, POSTGRES_DB: ct}
+  volumes: ["./init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+ redis: {image: redis:7-alpine}
+ flights:
+  build: .
+  environment: {SERVICE_NAME: flights}
+  command: uvicorn provider:app --host 0.0.0.0 --port 8000
+  ports: ["8001:8000"]
+ hotels:
+  build: .
+  environment: {SERVICE_NAME: hotels}
+  command: uvicorn provider:app --host 0.0.0.0 --port 8000
+  ports: ["8002:8000"]
+ payments:
+  build: .
+  environment: {SERVICE_NAME: payments}
+  command: uvicorn provider:app --host 0.0.0.0 --port 8000
+  ports: ["8003:8000"]
+ gateway:
+  build: .
+  depends_on: [db,redis,flights,hotels,payments]
+  environment:
+   DATABASE_URL: postgresql://ct:ctpass@db:5432/ct
+   REDIS_URL: redis://redis:6379/0
+   JWT_SECRET: demo-secret-change-in-cloud
+   FLIGHTS_URL: http://flights:8000
+   HOTELS_URL: http://hotels:8000
+   PAYMENTS_URL: http://payments:8000
+   FAILURE_THRESHOLD: "3"
+   OPEN_TIMEOUT: "30"
+   CALL_TIMEOUT: "2"
+   CACHE_TTL: "600"
+  command: sh -c "python seed.py && uvicorn gateway:app --host 0.0.0.0 --port 8000"
+  ports: ["8000:8000"]

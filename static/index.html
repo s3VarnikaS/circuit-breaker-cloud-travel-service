@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cloud Travel Resilience Console</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<header><div><span class="eyebrow">P24 · Fault Tolerance & Resilience</span><h1>Cloud Travel <b>Resilience Console</b></h1><p>Search and book trips while watching circuit breakers protect external services in real time.</p></div><nav><a href="/docs" target="_blank">Swagger API ↗</a><button id="logout" class="ghost hidden">Log out</button></nav></header>
+<main>
+<section id="loginCard" class="card login"><div><span class="pill">Secure access</span><h2>Sign in</h2><p>Use the seeded traveler or administrator account.</p></div><form id="loginForm"><label>Username<input id="username" value="varnika" required></label><label>Password<input id="password" type="password" value="traveler-pass" required></label><button>Sign in</button><p id="loginMsg" class="msg"></p></form></section>
+<div id="app" class="hidden">
+<div class="topline"><div><span id="roleBadge" class="pill"></span><strong id="welcome"></strong></div><span id="apiStatus">● API connected</span></div>
+<section id="traveler" class="hidden">
+<div class="grid two"><div class="card"><span class="eyebrow">TRAVELER</span><h2>Find a resilient trip</h2><form id="searchForm" class="inline"><label>From<input id="from" value="DEL"></label><label>To<input id="to" value="GOI"></label><button>Search trips</button></form><div id="stale" class="notice hidden"></div><div id="results" class="results muted">Search to load Flights and Hotels.</div></div>
+<div class="card"><span class="eyebrow">BOOKING</span><h2>Create booking</h2><form id="bookingForm"><label>Flight ID<input id="flightId" value="FL-101"></label><label>Hotel ID<input id="hotelId" value="HT-201"></label><label>Amount (₹)<input id="amount" type="number" value="10700"></label><label>Idempotency key<input id="idem" value="demo-booking-001"></label><button>Create booking</button></form><div id="bookingMsg" class="msg"></div></div></div>
+<div class="card"><div class="cardhead"><div><span class="eyebrow">DATABASE</span><h2>My bookings</h2></div><button class="ghost" id="refreshBookings">Refresh</button></div><div id="bookings"></div></div>
+</section>
+<section id="admin" class="hidden">
+<div class="card"><div class="cardhead"><div><span class="eyebrow">ADMINISTRATOR</span><h2>Circuit breakers</h2></div><button class="ghost" id="refreshAdmin">Refresh dashboard</button></div><p>Inject a dependency failure and watch the breaker move through CLOSED → OPEN → HALF_OPEN → CLOSED.</p><div id="breakers" class="breakergrid"></div></div>
+<div class="grid two"><div class="card"><span class="eyebrow">OBSERVABILITY</span><h2>Metrics</h2><div id="metrics" class="metrics"></div></div><div class="card"><span class="eyebrow">RECENT ACTIVITY</span><h2>Breaker events</h2><div id="events" class="events"></div></div></div>
+</section>
+</div></main><footer>Python 3.12 · FastAPI · PostgreSQL · Redis · Docker Compose <span>Built for the Circuit-Breaker Cloud Travel Service demonstration.</span></footer><script src="/static/app.js"></script></body></html>
