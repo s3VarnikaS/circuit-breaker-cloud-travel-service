@@ -1,13 +1,554 @@
-let token='', role='';
-const $=id=>document.getElementById(id); const auth=()=>({'Authorization':`Bearer ${token}`});
-async function api(path,opt={}){const r=await fetch(path,opt);let data;try{data=await r.json()}catch{data={detail:r.statusText}}if(!r.ok)throw new Error(data.detail||JSON.stringify(data));return data}
-$('loginForm').onsubmit=async e=>{e.preventDefault();$('loginMsg').textContent='Signing in…';try{const d=await api('/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('username').value,password:$('password').value})});token=d.access_token;const payload=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));role=payload.role;$('loginCard').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');$('roleBadge').textContent=role.toUpperCase();$('welcome').textContent=`Welcome, ${payload.sub}`;if(role==='admin'){ $('admin').classList.remove('hidden'); refreshAdmin()}else{$('traveler').classList.remove('hidden');loadBookings()} }catch(x){$('loginMsg').textContent=x.message}}
-$('logout').onclick=()=>location.reload();
-$('searchForm').onsubmit=async e=>{e.preventDefault();$('results').innerHTML='Searching…';try{const d=await api(`/trips/search?from=${encodeURIComponent($('from').value)}&to=${encodeURIComponent($('to').value)}`,{headers:auth()});$('stale').classList.toggle('hidden',!d.stale);$('stale').textContent=d.stale?'Fallback active — cached results are being served because a dependency is unavailable.':'';const fs=d.flights.items||[],hs=d.hotels.items||[];$('results').innerHTML=`<div><h3>Flights</h3>${fs.map(x=>`<div class="result"><strong>${x.id}</strong><small>${x.from} → ${x.to}</small><div>₹${x.price}</div></div>`).join('')}</div><div><h3>Hotels</h3>${hs.map(x=>`<div class="result"><strong>${x.name}</strong><small>${x.id} · ${x.city}</small><div>₹${x.price}</div></div>`).join('')}</div>`}catch(x){$('results').textContent=x.message}}
-$('bookingForm').onsubmit=async e=>{e.preventDefault();try{const d=await api('/bookings',{method:'POST',headers:{...auth(),'Content-Type':'application/json','Idempotency-Key':$('idem').value},body:JSON.stringify({flight_id:$('flightId').value,hotel_id:$('hotelId').value,amount:Number($('amount').value)})});$('bookingMsg').textContent=`Booking #${d.id}: ${d.status}`;loadBookings()}catch(x){$('bookingMsg').textContent=x.message}}
-async function loadBookings(){try{const d=await api('/bookings',{headers:auth()});$('bookings').innerHTML=d.length?`<table><thead><tr><th>ID</th><th>Flight</th><th>Hotel</th><th>Amount</th><th>Status</th><th>Created</th></tr></thead><tbody>${d.map(x=>`<tr><td>#${x.id}</td><td>${x.flight_id}</td><td>${x.hotel_id}</td><td>₹${x.amount}</td><td>${x.status}</td><td>${x.created}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">No bookings yet.</p>'}catch(x){$('bookings').textContent=x.message}}
-$('refreshBookings').onclick=loadBookings;
-async function setChaos(dep,mode){await api(`/admin/chaos/${dep}`,{method:'POST',headers:{...auth(),'Content-Type':'application/json'},body:JSON.stringify({mode})});refreshAdmin()}
-window.setChaos=setChaos;
-async function refreshAdmin(){try{const [b,m,e]=await Promise.all([api('/breakers',{headers:auth()}),api('/metrics',{headers:auth()}),api('/events',{headers:auth()})]);$('breakers').innerHTML=Object.entries(b).map(([name,x])=>`<div class="breaker"><span class="eyebrow">${name}</span><div class="state ${x.state}">${x.state}</div><small>${x.failures} consecutive failure(s)</small><div class="chaos"><button onclick="setChaos('${name}','ok')">OK</button><button onclick="setChaos('${name}','slow')">SLOW</button><button onclick="setChaos('${name}','down')">DOWN</button></div></div>`).join('');$('metrics').innerHTML=Object.entries(m).map(([k,v])=>`<div class="metric"><b>${typeof v==='number'?Math.round(v*100)/100:v}</b><span>${k.replaceAll('_',' ')}</span></div>`).join('');$('events').innerHTML=e.breaker_events.length?e.breaker_events.map(x=>`<div class="event"><b>${x[2]}</b> ${x[3]} → ${x[4]}<br><small>${x[1]} · ${x[5]}</small></div>`).join(''):'<p class="muted">No breaker transitions yet.</p>'}catch(x){$('events').textContent=x.message}}
-$('refreshAdmin').onclick=refreshAdmin;
+let token = "";
+let role = "";
+
+const $ = (id) => document.getElementById(id);
+
+const auth = () => ({
+  Authorization: `Bearer ${token}`
+});
+
+async function api(path, options = {}) {
+  const response = await fetch(path, options);
+
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    data = { detail: response.statusText };
+  }
+
+  if (!response.ok) {
+    throw new Error(data.detail || JSON.stringify(data));
+  }
+
+  return data;
+}
+
+
+/* LOGIN */
+
+$("loginForm").onsubmit = async (event) => {
+
+  event.preventDefault();
+
+  $("loginMsg").textContent = "Signing in...";
+
+  try {
+
+    const data = await api("/auth/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        username: $("username").value,
+        password: $("password").value
+      })
+    });
+
+    token = data.access_token;
+
+    const payload = JSON.parse(
+      atob(
+        token
+          .split(".")[1]
+          .replace(/-/g, "+")
+          .replace(/_/g, "/")
+      )
+    );
+
+    role = payload.role;
+
+    $("loginCard").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    $("logout").classList.remove("hidden");
+
+    $("roleBadge").textContent =
+      role === "admin" ? "Operations access" : "Traveler";
+
+    $("welcome").textContent =
+      role === "admin"
+        ? "Operations console"
+        : `Hello, ${payload.sub}.`;
+
+    if (role === "admin") {
+
+      $("admin").classList.remove("hidden");
+
+      refreshAdmin();
+
+    } else {
+
+      $("traveler").classList.remove("hidden");
+
+      loadBookings();
+    }
+
+  } catch (error) {
+
+    $("loginMsg").textContent = error.message;
+  }
+};
+
+
+$("logout").onclick = () => location.reload();
+
+
+/* SEARCH */
+
+$("searchForm").onsubmit = async (event) => {
+
+  event.preventDefault();
+
+  $("results").className = "empty-state";
+  $("results").innerHTML = "Searching available routes...";
+
+  try {
+
+    const from = encodeURIComponent($("from").value);
+    const to = encodeURIComponent($("to").value);
+
+    const data = await api(
+      `/trips/search?from=${from}&to=${to}`,
+      {
+        headers: auth()
+      }
+    );
+
+    $("stale").classList.toggle(
+      "hidden",
+      !data.stale
+    );
+
+    $("stale").textContent = data.stale
+      ? "Live availability is temporarily limited. Showing the most recent saved results while the provider recovers."
+      : "";
+
+    const flights = data.flights.items || [];
+    const hotels = data.hotels.items || [];
+
+    $("results").className = "results-grid";
+
+    $("results").innerHTML = `
+
+      <div class="result-column">
+
+        <h3>Flights</h3>
+
+        ${
+          flights.length
+            ? flights
+                .map(
+                  (flight) => `
+                    <div class="result">
+                      <div>
+                        <strong>${flight.id}</strong>
+                        <small>
+                          ${flight.from} → ${flight.to}
+                        </small>
+                      </div>
+
+                      <div class="result-price">
+                        ₹${flight.price}
+                      </div>
+                    </div>
+                  `
+                )
+                .join("")
+            : `<p class="empty-state">No flights found.</p>`
+        }
+
+      </div>
+
+
+      <div class="result-column">
+
+        <h3>Stays</h3>
+
+        ${
+          hotels.length
+            ? hotels
+                .map(
+                  (hotel) => `
+                    <div class="result">
+                      <div>
+                        <strong>${hotel.name}</strong>
+                        <small>
+                          ${hotel.id} · ${hotel.city}
+                        </small>
+                      </div>
+
+                      <div class="result-price">
+                        ₹${hotel.price}
+                      </div>
+                    </div>
+                  `
+                )
+                .join("")
+            : `<p class="empty-state">No stays found.</p>`
+        }
+
+      </div>
+    `;
+
+  } catch (error) {
+
+    $("results").className = "empty-state";
+    $("results").textContent = error.message;
+  }
+};
+
+
+/* BOOKINGS */
+
+$("bookingForm").onsubmit = async (event) => {
+
+  event.preventDefault();
+
+  $("bookingMsg").textContent =
+    "Confirming your booking...";
+
+  try {
+
+    const data = await api("/bookings", {
+
+      method: "POST",
+
+      headers: {
+        ...auth(),
+        "Content-Type": "application/json",
+        "Idempotency-Key": $("idem").value
+      },
+
+      body: JSON.stringify({
+        flight_id: $("flightId").value,
+        hotel_id: $("hotelId").value,
+        amount: Number($("amount").value)
+      })
+
+    });
+
+    if (data.status === "CONFIRMED") {
+
+      $("bookingMsg").textContent =
+        `Booking #${data.id} confirmed successfully.`;
+
+    } else if (data.status === "PENDING_PAYMENT") {
+
+      $("bookingMsg").textContent =
+        `Booking #${data.id} is saved. Payment will be completed when the payment service is available.`;
+
+    } else {
+
+      $("bookingMsg").textContent =
+        `Booking #${data.id}: ${data.status}`;
+    }
+
+    loadBookings();
+
+  } catch (error) {
+
+    $("bookingMsg").textContent = error.message;
+  }
+};
+
+
+async function loadBookings() {
+
+  try {
+
+    const data = await api(
+      "/bookings",
+      {
+        headers: auth()
+      }
+    );
+
+    if (!data.length) {
+
+      $("bookings").innerHTML =
+        `<p class="empty-state">You don't have any bookings yet.</p>`;
+
+      return;
+    }
+
+    $("bookings").innerHTML = `
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>Booking</th>
+            <th>Flight</th>
+            <th>Stay</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Created</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          ${data
+            .map(
+              (booking) => `
+                <tr>
+                  <td>#${booking.id}</td>
+
+                  <td>${booking.flight_id}</td>
+
+                  <td>${booking.hotel_id}</td>
+
+                  <td>₹${booking.amount}</td>
+
+                  <td>
+                    <span class="status ${booking.status}">
+                      ${booking.status.replaceAll("_", " ")}
+                    </span>
+                  </td>
+
+                  <td>
+                    ${formatDate(booking.created)}
+                  </td>
+                </tr>
+              `
+            )
+            .join("")}
+
+        </tbody>
+
+      </table>
+    `;
+
+  } catch (error) {
+
+    $("bookings").textContent = error.message;
+  }
+}
+
+
+function formatDate(value) {
+
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  return date.toLocaleString();
+}
+
+
+$("refreshBookings").onclick = loadBookings;
+
+
+/* ADMIN CHAOS */
+
+async function setChaos(dependency, mode) {
+
+  await api(
+    `/admin/chaos/${dependency}`,
+    {
+      method: "POST",
+
+      headers: {
+        ...auth(),
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify({
+        mode
+      })
+    }
+  );
+
+  refreshAdmin();
+}
+
+
+window.setChaos = setChaos;
+
+
+/* ADMIN DASHBOARD */
+
+async function refreshAdmin() {
+
+  try {
+
+    const [breakers, metrics, events] =
+      await Promise.all([
+
+        api(
+          "/breakers",
+          {
+            headers: auth()
+          }
+        ),
+
+        api(
+          "/metrics",
+          {
+            headers: auth()
+          }
+        ),
+
+        api(
+          "/events",
+          {
+            headers: auth()
+          }
+        )
+
+      ]);
+
+
+    $("breakers").innerHTML =
+      Object.entries(breakers)
+        .map(
+          ([name, breaker]) => `
+
+            <div class="breaker">
+
+              <div class="breaker-name">
+                ${serviceName(name)}
+              </div>
+
+              <div class="state ${breaker.state}">
+                ${breaker.state.replace("_", " ")}
+              </div>
+
+              <small>
+                ${breaker.failures}
+                consecutive failure${breaker.failures === 1 ? "" : "s"}
+              </small>
+
+              <div class="chaos">
+
+                <button
+                  onclick="setChaos('${name}', 'ok')"
+                >
+                  HEALTHY
+                </button>
+
+                <button
+                  onclick="setChaos('${name}', 'slow')"
+                >
+                  DELAY
+                </button>
+
+                <button
+                  onclick="setChaos('${name}', 'down')"
+                >
+                  OUTAGE
+                </button>
+
+              </div>
+
+            </div>
+          `
+        )
+        .join("");
+
+
+    $("metrics").innerHTML =
+      Object.entries(metrics)
+        .map(
+          ([key, value]) => `
+
+            <div class="metric">
+
+              <b>
+                ${
+                  typeof value === "number"
+                    ? Math.round(value * 100) / 100
+                    : value
+                }
+              </b>
+
+              <span>
+                ${friendlyMetric(key)}
+              </span>
+
+            </div>
+          `
+        )
+        .join("");
+
+
+    const breakerEvents =
+      events.breaker_events || [];
+
+
+    $("events").innerHTML =
+      breakerEvents.length
+
+        ? breakerEvents
+            .map(
+              (event) => `
+
+                <div class="event">
+
+                  <b>
+                    ${serviceName(event[2])}
+                  </b>
+
+                  ${event[3]} → ${event[4]}
+
+                  <br>
+
+                  <small>
+                    ${formatDate(event[1])}
+                    ·
+                    ${event[5]}
+                  </small>
+
+                </div>
+              `
+            )
+            .join("")
+
+        : `<p class="empty-state">
+             No service transitions recorded yet.
+           </p>`;
+
+
+  } catch (error) {
+
+    $("events").textContent = error.message;
+  }
+}
+
+
+function serviceName(name) {
+
+  const names = {
+    flights: "Flight service",
+    hotels: "Hotel service",
+    payments: "Payment service"
+  };
+
+  return names[name] || name;
+}
+
+
+function friendlyMetric(key) {
+
+  const names = {
+    successful_requests: "Successful requests",
+    failed_requests: "Failed requests",
+    fast_fail_count: "Fast failures",
+    breaker_trips: "Breaker trips",
+    retry_count: "Payment retries",
+    avg_latency_ms: "Average latency (ms)",
+    p95_latency_ms: "P95 latency (ms)",
+    recovery_time_seconds: "Recovery time (sec)"
+  };
+
+  return names[key] || key.replaceAll("_", " ");
+}
+
+
+$("refreshAdmin").onclick = refreshAdmin;

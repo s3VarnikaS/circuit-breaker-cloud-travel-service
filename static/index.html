@@ -1,16 +1,356 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cloud Travel Resilience Console</title><link rel="stylesheet" href="/static/style.css"></head><body>
-<header><div><span class="eyebrow">P24 · Fault Tolerance & Resilience</span><h1>Cloud Travel <b>Resilience Console</b></h1><p>Search and book trips while watching circuit breakers protect external services in real time.</p></div><nav><a href="/docs" target="_blank">Swagger API ↗</a><button id="logout" class="ghost hidden">Log out</button></nav></header>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ResilientRoute</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+<header class="site-header">
+  <a class="brand" href="/">
+    <span class="brand-mark">R</span>
+    <span>ResilientRoute</span>
+  </a>
+
+  <nav>
+    <span id="apiStatus" class="connection">
+      <span class="connection-dot"></span>
+      Services online
+    </span>
+
+    <a href="/docs" target="_blank" class="nav-link">API Docs</a>
+    <button id="logout" class="nav-link hidden">Sign out</button>
+  </nav>
+</header>
+
 <main>
-<section id="loginCard" class="card login"><div><span class="pill">Secure access</span><h2>Sign in</h2><p>Use the seeded traveler or administrator account.</p></div><form id="loginForm"><label>Username<input id="username" value="varnika" required></label><label>Password<input id="password" type="password" value="traveler-pass" required></label><button>Sign in</button><p id="loginMsg" class="msg"></p></form></section>
+
+<section id="loginCard" class="login-page">
+
+  <div class="login-intro">
+    <span class="route-label">TRAVEL WITHOUT THE WORRY</span>
+
+    <h1>
+      Your trip should keep moving,
+      <span>even when services don't.</span>
+    </h1>
+
+    <p>
+      Search flights, find stays and manage your bookings
+      through a travel platform designed to remain available
+      when external services experience problems.
+    </p>
+
+    <div class="feature-row">
+      <div>
+        <strong>Fast recovery</strong>
+        <span>Automatic service protection</span>
+      </div>
+
+      <div>
+        <strong>Safe payments</strong>
+        <span>Bookings aren't lost on failure</span>
+      </div>
+
+      <div>
+        <strong>Reliable search</strong>
+        <span>Fallback results when needed</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="signin-panel">
+    <span class="small-label">WELCOME BACK</span>
+    <h2>Sign in to continue</h2>
+    <p>Access your trips or the operations console.</p>
+
+    <form id="loginForm">
+
+      <label>
+        Username
+        <input id="username" value="varnika" required>
+      </label>
+
+      <label>
+        Password
+        <input
+          id="password"
+          type="password"
+          value="traveler-pass"
+          required
+        >
+      </label>
+
+      <button class="primary full">Sign in</button>
+
+      <p id="loginMsg" class="message"></p>
+
+    </form>
+  </div>
+
+</section>
+
+
 <div id="app" class="hidden">
-<div class="topline"><div><span id="roleBadge" class="pill"></span><strong id="welcome"></strong></div><span id="apiStatus">● API connected</span></div>
-<section id="traveler" class="hidden">
-<div class="grid two"><div class="card"><span class="eyebrow">TRAVELER</span><h2>Find a resilient trip</h2><form id="searchForm" class="inline"><label>From<input id="from" value="DEL"></label><label>To<input id="to" value="GOI"></label><button>Search trips</button></form><div id="stale" class="notice hidden"></div><div id="results" class="results muted">Search to load Flights and Hotels.</div></div>
-<div class="card"><span class="eyebrow">BOOKING</span><h2>Create booking</h2><form id="bookingForm"><label>Flight ID<input id="flightId" value="FL-101"></label><label>Hotel ID<input id="hotelId" value="HT-201"></label><label>Amount (₹)<input id="amount" type="number" value="10700"></label><label>Idempotency key<input id="idem" value="demo-booking-001"></label><button>Create booking</button></form><div id="bookingMsg" class="msg"></div></div></div>
-<div class="card"><div class="cardhead"><div><span class="eyebrow">DATABASE</span><h2>My bookings</h2></div><button class="ghost" id="refreshBookings">Refresh</button></div><div id="bookings"></div></div>
-</section>
-<section id="admin" class="hidden">
-<div class="card"><div class="cardhead"><div><span class="eyebrow">ADMINISTRATOR</span><h2>Circuit breakers</h2></div><button class="ghost" id="refreshAdmin">Refresh dashboard</button></div><p>Inject a dependency failure and watch the breaker move through CLOSED → OPEN → HALF_OPEN → CLOSED.</p><div id="breakers" class="breakergrid"></div></div>
-<div class="grid two"><div class="card"><span class="eyebrow">OBSERVABILITY</span><h2>Metrics</h2><div id="metrics" class="metrics"></div></div><div class="card"><span class="eyebrow">RECENT ACTIVITY</span><h2>Breaker events</h2><div id="events" class="events"></div></div></div>
-</section>
-</div></main><footer>Python 3.12 · FastAPI · PostgreSQL · Redis · Docker Compose <span>Built for the Circuit-Breaker Cloud Travel Service demonstration.</span></footer><script src="/static/app.js"></script></body></html>
+
+  <section class="welcome-bar">
+    <div>
+      <p class="small-label">YOUR JOURNEY</p>
+      <h1 id="welcome"></h1>
+    </div>
+
+    <span id="roleBadge" class="role-badge"></span>
+  </section>
+
+
+  <!-- TRAVELER -->
+
+  <section id="traveler" class="hidden">
+
+    <section class="search-shell">
+
+      <div class="search-heading">
+        <div>
+          <p class="small-label">PLAN A TRIP</p>
+          <h2>Where are you going?</h2>
+        </div>
+
+        <span class="search-note">
+          Live availability
+        </span>
+      </div>
+
+      <form id="searchForm" class="route-search">
+
+        <label>
+          Leaving from
+          <div class="location-input">
+            <span>●</span>
+            <input id="from" value="DEL">
+          </div>
+        </label>
+
+        <div class="route-arrow">→</div>
+
+        <label>
+          Going to
+          <div class="location-input">
+            <span>◆</span>
+            <input id="to" value="GOI">
+          </div>
+        </label>
+
+        <button class="search-button">
+          Search
+        </button>
+
+      </form>
+
+      <div id="stale" class="fallback-alert hidden"></div>
+
+    </section>
+
+
+    <section id="resultsSection" class="results-section">
+
+      <div class="section-heading">
+        <div>
+          <p class="small-label">AVAILABLE OPTIONS</p>
+          <h2>Choose your journey</h2>
+        </div>
+      </div>
+
+      <div id="results" class="empty-state">
+        Search a route to see available flights and stays.
+      </div>
+
+    </section>
+
+
+    <section class="booking-layout">
+
+      <div class="booking-panel">
+
+        <p class="small-label">TRIP SUMMARY</p>
+        <h2>Complete your booking</h2>
+
+        <form id="bookingForm">
+
+          <div class="booking-pair">
+
+            <label>
+              Selected flight
+              <input id="flightId" value="FL-101">
+            </label>
+
+            <label>
+              Selected stay
+              <input id="hotelId" value="HT-201">
+            </label>
+
+          </div>
+
+          <label>
+            Total amount
+            <div class="money-input">
+              <span>₹</span>
+              <input id="amount" type="number" value="10700">
+            </div>
+          </label>
+
+          <label class="technical-field">
+            Booking reference
+            <input id="idem" value="demo-booking-001">
+          </label>
+
+          <button class="primary full">
+            Confirm booking
+          </button>
+
+        </form>
+
+        <div id="bookingMsg" class="message"></div>
+
+      </div>
+
+
+      <aside class="assurance-panel">
+
+        <span class="assurance-icon">✓</span>
+
+        <h3>Your booking is protected</h3>
+
+        <p>
+          If a payment provider becomes temporarily unavailable,
+          your reservation is kept safely and can be completed
+          when the service recovers.
+        </p>
+
+        <div class="assurance-line"></div>
+
+        <small>
+          Protected by automatic service recovery
+        </small>
+
+      </aside>
+
+    </section>
+
+
+    <section class="history-section">
+
+      <div class="section-heading">
+
+        <div>
+          <p class="small-label">YOUR TRIPS</p>
+          <h2>Booking history</h2>
+        </div>
+
+        <button class="secondary" id="refreshBookings">
+          Refresh
+        </button>
+
+      </div>
+
+      <div id="bookings"></div>
+
+    </section>
+
+  </section>
+
+
+  <!-- ADMIN -->
+
+  <section id="admin" class="hidden">
+
+    <section class="admin-heading">
+
+      <div>
+        <p class="small-label">OPERATIONS</p>
+        <h2>Service health</h2>
+
+        <p>
+          Monitor external travel services and simulate failures
+          to observe automatic isolation and recovery.
+        </p>
+      </div>
+
+      <button class="secondary" id="refreshAdmin">
+        Refresh status
+      </button>
+
+    </section>
+
+
+    <section class="service-map">
+
+      <div class="gateway-node">
+        <span>Gateway</span>
+        <small>Travel API</small>
+      </div>
+
+      <div class="connector">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+
+      <div id="breakers" class="breakergrid"></div>
+
+    </section>
+
+
+    <section class="admin-grid">
+
+      <div class="admin-panel">
+
+        <div class="section-heading">
+          <div>
+            <p class="small-label">PERFORMANCE</p>
+            <h2>System metrics</h2>
+          </div>
+        </div>
+
+        <div id="metrics" class="metrics"></div>
+
+      </div>
+
+
+      <div class="admin-panel">
+
+        <div class="section-heading">
+          <div>
+            <p class="small-label">ACTIVITY</p>
+            <h2>Recovery timeline</h2>
+          </div>
+        </div>
+
+        <div id="events" class="events"></div>
+
+      </div>
+
+    </section>
+
+  </section>
+
+</div>
+
+</main>
+
+
+<footer>
+  <div>
+    <strong>ResilientRoute</strong>
+    <span>Reliable journeys through resilient cloud services.</span>
+  </div>
+
+  <span>FastAPI · PostgreSQL · Redis</span>
+</footer>
+
+<script src="/static/app.js"></script>
+
+</body>
+</html>
