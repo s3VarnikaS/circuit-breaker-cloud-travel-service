@@ -415,11 +415,21 @@ async function loadBookings() {
 
                   <td>₹${booking.amount}</td>
 
-                  <td>
-                    <span class="status ${booking.status}">
-                      ${booking.status.replaceAll("_", " ")}
-                    </span>
-                  </td>
+                 <td>
+  <span class="status ${booking.status}">
+    ${booking.status.replaceAll("_", " ")}
+  </span>
+
+  ${
+    booking.status === "PENDING_PAYMENT"
+      ? `<button
+           class="retry-payment-btn"
+           onclick="retryPayment(${booking.id}, this)">
+           Retry payment
+         </button>`
+      : ""
+  }
+</td>
 
                   <td>
                     ${formatDate(booking.created)}
@@ -454,7 +464,51 @@ function formatDate(value) {
   return date.toLocaleString();
 }
 
+async function retryPayment(bookingId, button) {
 
+  button.disabled = true;
+  button.textContent = "Retrying...";
+
+  try {
+
+    const data = await api(
+      `/bookings/${bookingId}/retry-payment`,
+      {
+        method: "POST",
+        headers: auth()
+      }
+    );
+
+    if (data.status === "CONFIRMED") {
+
+      $("bookingMsg").textContent =
+        `Payment successful. Booking #${bookingId} is now confirmed.`;
+
+    } else if (data.status === "PENDING_PAYMENT") {
+
+      $("bookingMsg").textContent =
+        `Payment service is still unavailable. Booking #${bookingId} remains pending.`;
+
+    } else {
+
+      $("bookingMsg").textContent =
+        `Booking #${bookingId}: ${data.status}`;
+    }
+
+    await loadBookings();
+
+  } catch (error) {
+
+    $("bookingMsg").textContent =
+      "Payment retry failed: " + error.message;
+
+    button.disabled = false;
+    button.textContent = "Retry payment";
+  }
+}
+
+
+window.retryPayment = retryPayment;
 $("refreshBookings").onclick = loadBookings;
 
 

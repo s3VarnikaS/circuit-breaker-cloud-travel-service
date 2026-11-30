@@ -934,3 +934,64 @@ footer strong {
     max-width: 520px;
   }
 }
+/* Pending payment recovery */
+
+.retry-payment-btn {
+  display: block;
+
+  margin-top: 8px;
+  padding: 6px 10px;
+
+  border: 1px solid var(--orange);
+  border-radius: 3px;
+
+  background: transparent;
+  color: var(--orange-dark);
+
+  font-size: 10px;
+  font-weight: 800;
+
+  cursor: pointer;
+
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.retry-payment-btn:hover {
+  background: var(--orange);
+  color: white;
+}
+
+.retry-payment-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+/* Retry pending payment */
+
+.retry-payment-btn {
+  display: block;
+  margin-top: 8px;
+  padding: 6px 10px;
+
+  border: 1px solid var(--orange);
+  border-radius: 3px;
+
+  background: transparent;
+  color: var(--orange-dark);
+
+  font-size: 10px;
+  font-weight: 800;
+
+  cursor: pointer;
+}
+
+.retry-payment-btn:hover {
+  background: var(--orange);
+  color: white;
+}
+
+.retry-payment-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
